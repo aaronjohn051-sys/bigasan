@@ -1,0 +1,8 @@
+{
+  "appId": "com.bigasan.pos",
+  "appName": "Bigasan POS",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
