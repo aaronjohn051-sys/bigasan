@@ -39,7 +39,7 @@ jobs:
       - name: Sync web assets and plugins
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Build Bigasan APK
         working-directory: pos/android
         run: |
           chmod +x gradlew
