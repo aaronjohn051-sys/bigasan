@@ -277,8 +277,7 @@ function renderPick() {
   const avail = r3(p.stockKg - inCart(p.id));
   let body;
   if (mode === 'kilo') {
-    body = `<div class="chips">${[0.25, 0.5, 1, 5].map(v => `<button class="chip kg ${qty === v ? 'on' : ''}" onclick="setQty(${v})">${v} kg</button>`).join('')}</div>
-      <label>Custom kilos</label><input type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 2.5" oninput="setCustom(this.value)">`;
+        body = `<div class="chips">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button class="chip kg ${qty === v ? 'on' : ''}" onclick="setQty(${v})">${v} kg</button>`).join('')}</div>`;
   } else {
     body = `<div class="chips">${[25, 50].map(v => `<button class="chip ${size === v ? 'on' : ''}" onclick="setSize(${v})">${v} kg sack · ${peso(sackPrice(p, v))}</button>`).join('')}</div>
       <label>Number of sacks</label>
