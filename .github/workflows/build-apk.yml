@@ -32,6 +32,10 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Generate app icon and splash screen
+        continue-on-error: true
+        run: npx @capacitor/assets generate --android
+
       - name: Sync web assets and plugins
         run: npx cap sync android
 
@@ -44,6 +48,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: bigasan-pos-apk
+          name: bigasan-apk
           path: pos/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
