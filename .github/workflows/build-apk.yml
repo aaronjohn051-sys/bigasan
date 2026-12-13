@@ -49,5 +49,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bigasan-apk
-          path: pos/android/app/build/outputs/apk/debug/Bigasan.apk
+          path: pos/android/app/build/outputs/apk/debug/app-bigasan.apk
           if-no-files-found: error
