@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2e7d32">
+<title>Bigasan POS</title>
+<style>
+:root{--g:#2e7d32;--g2:#1b5e20;--bg:#f4f1e8;--card:#fff;--tx:#222;--mut:#777;--line:#e5e0d0;--red:#c62828;--amb:#ef8f00}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:15px}
+#app{display:flex;flex-direction:column;height:100%}
+header{background:var(--g);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px;margin:0}
+header .rev{text-align:right;font-size:12px;opacity:.95}
+header .rev b{display:block;font-size:16px}
+main{flex:1;overflow-y:auto;padding:12px;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:8px 2px;font-size:11px;color:var(--mut)}
+nav button .ic{display:block;font-size:20px}
+nav button.on{color:var(--g);font-weight:700}
+.cartbar{position:fixed;left:10px;right:10px;bottom:calc(58px + env(safe-area-inset-bottom));background:var(--g2);color:#fff;border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;z-index:4;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.cartbar.hidden{display:none}
+.cartbar button{background:#fff;color:var(--g2);border:0;border-radius:8px;padding:8px 14px;font-weight:700}
+.search{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;margin-bottom:10px;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pcard{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pcard:active{transform:scale(.98)}
+.pcard.out{opacity:.5}
+.pcard img{width:100%;height:100px;object-fit:cover;display:block;background:#eee}
+.pcard .pb{padding:8px 10px}
+.pcard .pb b{font-size:15px}
+.st{font-size:12px;color:var(--g)}
+.st.low{color:var(--amb);font-weight:700}
+.st.zero{color:var(--red);font-weight:700}
+.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.row{display:flex;align-items:center;gap:10px}
+.row img{width:56px;height:56px;border-radius:8px;object-fit:cover;background:#eee;flex:none}
+.grow{flex:1;min-width:0}
+.muted{color:var(--mut);font-size:12px}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600;background:var(--g);color:#fff}
+.btn.sec{background:#e9e5d6;color:#333}
+.btn.red{background:var(--red)}
+.btn.sm{padding:7px 10px;font-size:13px;border-radius:8px}
+.btn.block{display:block;width:100%;margin-top:8px}
+.btn:disabled{opacity:.4}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--g);color:#fff;border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:17px}
+.stat span{font-size:11px;opacity:.9}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.r,th.r{text-align:right}
+h3{margin:4px 0 10px}
+h4{margin:14px 0 6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal.hidden{display:none}
+.sheet{background:#fff;width:100%;max-width:520px;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.seg{display:flex;background:#e9e5d6;border-radius:10px;padding:3px;margin:10px 0}
+.seg button{flex:1;border:0;background:none;padding:9px;border-radius:8px;font-weight:600;color:#555}
+.seg button.on{background:var(--g);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{border:1.5px solid var(--g);color:var(--g);background:#fff;border-radius:20px;padding:9px 14px;font-weight:600}
+.chip.on{background:var(--g);color:#fff}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
+input[type=text],input[type=number],input[type=date],select{width:100%;padding:11px;border:1px solid #ccc;border-radius:9px;font-size:16px;background:#fff}
+.tot{font-size:18px;margin:12px 0 4px}
+.tot b{color:var(--g2)}
+.warn{color:var(--red);font-size:13px;min-height:18px}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btns .btn{flex:1}
+.stepper{display:flex;align-items:center;gap:16px;margin:8px 0}
+.stepper button{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--g);background:#fff;font-size:22px;color:var(--g)}
+.stepper b{font-size:20px;min-width:30px;text-align:center}
+.prev{width:100%;height:150px;object-fit:cover;border-radius:10px;background:#eee}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.line{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.chg{font-size:22px;font-weight:700;color:var(--g2)}
+.chg.neg{color:var(--red)}
+.toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:50;max-width:85%;text-align:center}
+.toast.hidden{display:none}
+.badge{display:inline-block;background:#ffe9c2;color:#8a5200;border-radius:6px;padding:1px 6px;font-size:11px;margin-left:4px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🌾 Bigasan POS</h1>
+    <div class="rev"><span>Today's cash</span><b id="hrev">₱0.00</b></div>
+  </header>
+  <main id="main"></main>
+  <div class="cartbar hidden" id="cartbar">
+    <div><b id="cbn">0 items</b><div class="muted" style="color:#cde" id="cbt"></div></div>
+    <button onclick="openCart()">View Cart</button>
+  </div>
+  <nav id="nav">
+    <button data-t="sell" onclick="go('sell')"><span class="ic">🛒</span>Sell</button>
+    <button data-t="products" onclick="go('products')"><span class="ic">📦</span>Products</button>
+    <button data-t="reports" onclick="go('reports')"><span class="ic">📊</span>Reports</button>
+    <button data-t="backup" onclick="go('backup')"><span class="ic">💾</span>Backup</button>
+  </nav>
+</div>
+<div class="modal hidden" id="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
+<div class="toast hidden" id="toast"></div>
+<input type="file" id="restoreFile" accept=".json,application/json" style="display:none" onchange="doRestore(this)">
+
+<script src="lib/xlsx.full.min.js"></script>
+<script>
+/* ========== Helpers ========== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const peso = n => '₱' + (Number(n) || 0).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
+const r2 = n => Math.round(n * 100) / 100;
+const r3 = n => Math.round(n * 1000) / 1000;
+const kgf = n => r3(n) + ' kg';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = n => String(n).padStart(2, '0');
+const dkey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const todayKey = () => dkey(new Date());
+const LOW_KG = 25;
+
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+}
+
+/* ========== Sample images (offline SVG) ========== */
+function riceSvg(name, bg, grain, accent) {
+  let s = 0; for (const c of name) s = (s * 31 + c.charCodeAt(0)) >>> 0;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  let g = '';
+  for (let i = 0; i < 260; i++) {
+    const x = 40 + rnd() * 220, t = (x - 40) / 220;
+    const top = 190 - 85 * Math.sin(Math.PI * t);
+    const y = top + rnd() * (215 - top), a = Math.round(rnd() * 180);
+    g += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="8" ry="3" fill="${grain}" stroke="${accent}" stroke-width=".8" transform="rotate(${a} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg}"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><rect width="300" height="220" fill="url(#b)"/><ellipse cx="150" cy="212" rx="125" ry="12" fill="rgba(0,0,0,.12)"/>${g}<rect width="300" height="34" fill="rgba(0,0,0,.4)"/><text x="150" y="23" font-family="sans-serif" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">${esc(name)}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+const defaultImg = name => riceSvg(name || 'Rice', '#e8dcc0', '#fffdf5', '#cdbf9d');
+const imgOf = p => p.photo || defaultImg(p.name);
+
+const SEED = [
+  {name:'Dinorado',     pricePerKg:60, price25:1450, price50:2850, stockKg:100, c:['#d9e8c4','#f3e5c3','#c9b07a']},
+  {name:'Sinandomeng',  pricePerKg:52, price25:1250, price50:2450, stockKg:150, c:['#cfe3f0','#fffaf0','#cdbf9d']},
+  {name:'Jasmine',      pricePerKg:58, price25:1400, price50:2750, stockKg:80,  c:['#f2dcc4','#ffffff','#c9c9b5']},
+  {name:'Malagkit',     pricePerKg:70, price25:1700, price50:3350, stockKg:40,  c:['#e3d4ee','#f1ecf7','#9c88b8']}
+];
+
+/* ========== IndexedDB ========== */
+let db;
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('bigasan-pos', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('products')) d.createObjectStore('products', {keyPath:'id'});
+      if (!d.objectStoreNames.contains('sales')) d.createObjectStore('sales', {keyPath:'id'}).createIndex('date', 'date');
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(store, mode, fn) {
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode);
+    let out; const rq = fn(t.objectStore(store));
+    if (rq) rq.onsuccess = () => out = rq.result;
+    t.oncomplete = () => res(out);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error || new Error('Transaction aborted'));
+  });
+}
+const dbAll = s => tx(s, 'readonly', st => st.getAll());
+const dbPut = (s, o) => tx(s, 'readwrite', st => st.put(o));
+const dbDel = (s, id) => tx(s, 'readwrite', st => st.delete(id));
+
+function commitSale(sale) {
+  return new Promise((res, rej) => {
+    const t = db.transaction(['products', 'sales'], 'readwrite');
+    const ps = t.objectStore('products');
+    const need = {}; sale.items.forEach(i => need[i.pid] = (need[i.pid] || 0) + i.kg);
+    const ids = Object.keys(need); let pending = ids.length, failed = false;
+    ids.forEach(id => {
+      const g = ps.get(id);
+      g.onsuccess = () => {
+        if (failed) return;
+        const p = g.result;
+        if (!p || p.stockKg + 1e-9 < need[id]) { failed = true; t.abort(); return; }
+        p.stockKg = r3(p.stockKg - need[id]); ps.put(p);
+        if (--pending === 0) t.objectStore('sales').put(sale);
+      };
+    });
+    t.oncomplete = () => res(true);
+    t.onabort = () => rej(new Error('Not enough stock for one of the items.'));
+    t.onerror = () => rej(t.error);
+  });
+}
+
+async function seedIfEmpty() {
+  const n = await tx('products', 'readonly', s => s.count());
+  let seeded = false; try { seeded = !!localStorage.getItem('bigasan_seeded'); } catch (e) {}
+  if (n === 0 && !seeded) {
+    for (const s of SEED) {
+      await dbPut('products', {id:uid(), name:s.name, pricePerKg:s.pricePerKg, price25:s.price25, price50:s.price50,
+        stockKg:s.stockKg, photo:riceSvg(s.name, s.c[0], s.c[1], s.c[2])});
+    }
+  }
+  try { localStorage.setItem('bigasan_seeded', '1'); } catch (e) {}
+}
+
+/* ========== State ========== */
+let products = [], sales = [], cart = [], tab = 'sell', search = '', pick = null, edit = null;
+let rep = {from:'', to:''};
+
+async function load() {
+  products = (await dbAll('products')).sort((a, b) => a.name.localeCompare(b.name));
+  sales = (await dbAll('sales')).sort((a, b) => b.ts - a.ts);
+}
+function go(t) { tab = t; render(); $('#main').scrollTop = 0; }
+const inCart = pid => r3(cart.filter(c => c.pid === pid).reduce((a, c) => a + c.kg, 0));
+const stockCls = p => p.stockKg <= 0 ? 'zero' : p.stockKg < LOW_KG ? 'low' : '';
+
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  const m = $('#main');
+  if (tab === 'sell') m.innerHTML = viewSell();
+  else if (tab === 'products') m.innerHTML = viewProducts();
+  else if (tab === 'reports') m.innerHTML = viewReports();
+  else m.innerHTML = viewBackup();
+  const tk = todayKey();
+  $('#hrev').textContent = peso(sales.filter(s => s.date === tk).reduce((a, s) => a + s.total, 0));
+  const cb = $('#cartbar');
+  if (cart.length && tab === 'sell') {
+    cb.classList.remove('hidden');
+    $('#cbn').textContent = cart.length + (cart.length === 1 ? ' item' : ' items');
+    $('#cbt').textContent = peso(cartTotal());
+  } else cb.classList.add('hidden');
+}
+
+/* ========== SELL ========== */
+function gridHtml() {
+  const q = search.trim().toLowerCase();
+  const list = products.filter(p => p.name.toLowerCase().includes(q));
+  if (!list.length) return '<div class="empty">No rice found. Add products in the Products tab.</div>';
+  return '<div class="grid">' + list.map(p => `
+    <div class="pcard ${p.stockKg <= 0 ? 'out' : ''}" onclick="openPick('${p.id}')">
+      <img src="${esc(imgOf(p))}" alt="">
+      <div class="pb"><b>${esc(p.name)}</b><div>${peso(p.pricePerKg)}/kg</div>
+      <div class="st ${stockCls(p)}">${p.stockKg <= 0 ? 'Out of stock' : kgf(p.stockKg) + (p.stockKg < LOW_KG ? ' · low' : '')}</div></div>
+    </div>`).join('') + '</div>';
+}
+function viewSell() {
+  return `<input class="search" placeholder="🔍 Search rice…" value="${esc(search)}" oninput="onSearch(this.value)"><div id="grid">${gridHtml()}</div>`;
+}
+function onSearch(v) { search = v; $('#grid').innerHTML = gridHtml(); }
+
+function sackPrice(p, size) {
+  return size === 25 ? (p.price25 > 0 ? p.price25 : p.pricePerKg * 25) : (p.price50 > 0 ? p.price50 : p.pricePerKg * 50);
+}
+function openPick(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  if (p.stockKg - inCart(id) <= 0) return toast('No more stock available');
+  pick = {p, mode:'kilo', qty:1, size:25, n:1};
+  renderPick();
+}
+function pickCalc() {
+  const {p, mode, qty, size, n} = pick;
+  if (mode === 'kilo') return {kg:r3(qty), price:r2(p.pricePerKg * qty)};
+  return {kg:size * n, price:r2(sackPrice(p, size) * n)};
+}
+function renderPick() {
+  const {p, mode, qty, size, n} = pick;
+  const avail = r3(p.stockKg - inCart(p.id));
+  let body;
+  if (mode === 'kilo') {
+    body = `<div class="chips">${[0.25, 0.5, 1, 5].map(v => `<button class="chip kg ${qty === v ? 'on' : ''}" onclick="setQty(${v})">${v} kg</button>`).join('')}</div>
+      <label>Custom kilos</label><input type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 2.5" oninput="setCustom(this.value)">`;
+  } else {
+    body = `<div class="chips">${[25, 50].map(v => `<button class="chip ${size === v ? 'on' : ''}" onclick="setSize(${v})">${v} kg sack · ${peso(sackPrice(p, v))}</button>`).join('')}</div>
+      <label>Number of sacks</label>
+      <div class="stepper"><button onclick="stepN(-1)">−</button><b>${n}</b><button onclick="stepN(1)">+</button></div>`;
+  }
+  $('#sheet').innerHTML = `
+    <div class="row"><img src="${esc(imgOf(p))}" alt=""><div class="grow"><h3 style="margin:0">${esc(p.name)}</h3>
+      <div class="muted">${peso(p.pricePerKg)}/kg · Available ${kgf(avail)}</div></div></div>
+    <div class="seg"><button class="${mode === 'kilo' ? 'on' : ''}" onclick="setMode('kilo')">By Kilo</button><button class="${mode === 'sack' ? 'on' : ''}" onclick="setMode('sack')">By Sack</button></div>
+    ${body}
+    <div class="tot">Total: <b id="ptot"></b></div><div class="warn" id="pwarn"></div>
+    <div class="btns"><button class="btn sec" onclick="closeModal()">Cancel</button><button class="btn" id="padd" onclick="addToCart()">Add to Cart</button></div>`;
+  $('#modal').classList.remove('hidden');
+  updatePick();
+}
+function updatePick() {
+  const c = pickCalc(), avail = r3(pick.p.stockKg - inCart(pick.p.id));
+  $('#ptot').textContent = peso(c.price) + '  (' + kgf(c.kg) + ')';
+  const over = c.kg > avail + 1e-9;
+  $('#pwarn').textContent = over ? 'Only ' + kgf(avail) + ' available.' : '';
+  $('#padd').disabled = over || c.kg <= 0;
+}
+function setMode(m) { pick.mode = m; renderPick(); }
+function setQty(v) { pick.qty = v; renderPick(); }
+function setCustom(v) {
+  pick.qty = parseFloat(v) || 0;
+  document.querySelectorAll('.chip.kg').forEach(b => b.classList.remove('on'));
+  updatePick();
+}
+function setSize(v) { pick.size = v; renderPick(); }
+function stepN(d) { pick.n = Math.max(1, pick.n + d); renderPick(); }
+function addToCart() {
+  const c = pickCalc(), {p, mode, size, n, qty} = pick;
+  if (c.kg <= 0) return;
+  cart.push({pid:p.id, name:p.name, mode, kg:c.kg, size:mode === 'sack' ? size : 0, n:mode === 'sack' ? n : 0, price:c.price,
+    label: mode === 'kilo' ? kgf(qty) : n + ' × ' + size + ' kg sack'});
+  closeModal(); toast(p.name + ' added'); render();
+}
+const cartTotal = () => r2(cart.reduce((a, c) => a + c.price, 0));
+
+function openCart() {
+  if (!cart.length) return;
+  $('#sheet').innerHTML = `<h3>🛒 Cart</h3>` + cart.map((c, i) => `
+    <div class="line"><div class="grow"><b>${esc(c.name)}</b><div class="muted">${esc(c.label)} · ${kgf(c.kg)}</div></div>
+    <div><b>${peso(c.price)}</b> <button class="btn sec sm" onclick="rmCart(${i})">✕</button></div></div>`).join('') + `
+    <div class="tot">Total: <b>${peso(cartTotal())}</b></div>
+    <div class="btns"><button class="btn sec" onclick="clearCart()">Clear</button><button class="btn" onclick="openCheckout()">Checkout</button></div>`;
+  $('#modal').classList.remove('hidden');
+}
+function rmCart(i) { cart.splice(i, 1); render(); cart.length ? openCart() : closeModal(); }
+function clearCart() { cart = []; closeModal(); render(); }
+
+let cash = 0;
+function openCheckout() {
+  cash = 0; const t = cartTotal();
+  $('#sheet').innerHTML = `<h3>💵 Checkout</h3>
+    <div class="tot">Amount due: <b>${peso(t)}</b></div>
+    <label>Cash tendered (₱)</label>
+    <input type="number" inputmode="decimal" step="0.01" min="0" id="cashIn" placeholder="0.00" oninput="onCash(this.value)">
+    <div class="chips"><button class="chip" onclick="setCash(${t})">Exact</button>${[100, 500, 1000].map(v => `<button class="chip" onclick="setCash(${v})">₱${v}</button>`).join('')}</div>
+    <div>Change: <span class="chg" id="chg">—</span></div>
+    <div class="btns"><button class="btn sec" onclick="openCart()">Back</button><button class="btn" id="paybtn" disabled onclick="completeSale()">Complete Sale</button></div>`;
+  $('#modal').classList.remove('hidden');
+}
+function setCash(v) { $('#cashIn').value = v; onCash(v); }
+function onCash(v) {
+  cash = parseFloat(v) || 0;
+  const t = cartTotal(), ch = r2(cash - t), el = $('#chg');
+  el.textContent = cash <= 0 ? '—' : ch >= 0 ? peso(ch) : 'Short ' + peso(-ch);
+  el.classList.toggle('neg', ch < 0 && cash > 0);
+  $('#paybtn').disabled = cash <= 0 || ch < 0;
+}
+async function completeSale() {
+  const total = cartTotal(), now = new Date();
+  if (cash < total) return;
+  const sale = {id:uid(), ts:now.getTime(), date:dkey(now), time:pad(now.getHours()) + ':' + pad(now.getMinutes()),
+    items:cart.map(c => ({pid:c.pid, name:c.name, mode:c.mode, kg:c.kg, size:c.size, n:c.n, label:c.label, price:c.price})),
+    total, cash:r2(cash), change:r2(cash - total)};
+  
