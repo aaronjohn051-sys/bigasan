@@ -58,8 +58,8 @@ nav button.on{color:var(--g2);background:var(--g3)}
 .stat{background:linear-gradient(135deg,#38b05f,#1f7a41);color:#fff;border-radius:18px;padding:12px 6px;text-align:center;box-shadow:var(--sh)}
 .stat b{display:block;font-size:16px}
 .stat span{font-size:11px;opacity:.9}
-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
-th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+th,td{padding:8px 3px;border-bottom:1px solid var(--line);text-align:left}
 th{color:var(--mut);font-weight:600;font-size:12px}
 td.r,th.r{text-align:right}
 h3{margin:4px 0 10px;font-size:18px}
@@ -91,6 +91,13 @@ input[type=text],input[type=number],input[type=date],select{width:100%;padding:1
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14532d;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;z-index:50;max-width:85%;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .toast.hidden{display:none}
 .badge{display:inline-block;background:#fff1cf;color:#8a5200;border-radius:8px;padding:1px 7px;font-size:11px;margin-left:4px}
+.line[onclick]{cursor:pointer}
+.voided{opacity:.5}
+.voided b{text-decoration:line-through}
+.mstat{flex-wrap:wrap;background:linear-gradient(135deg,#1f7a41,#14532d);color:#fff;border-radius:20px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;box-shadow:var(--sh)}
+.mstat span{display:block;font-size:12px;opacity:.85}
+.mstat b{display:block;font-size:22px}
+.chart{width:100%;height:auto;display:block;margin-top:6px}
 .rcpt{text-align:center}
 .rcpt .tile{margin:0 auto 6px;background:var(--g3)}
 /* splash */
@@ -187,10 +194,10 @@ const defaultImg = name => riceSvg(name || 'Rice', '#e8dcc0', '#fffdf5', '#cdbf9
 const imgOf = p => p.photo || defaultImg(p.name);
 
 const SEED = [
-  {name:'Dinorado',     pricePerKg:60, price25:1450, price50:2850, stockKg:100, c:['#d9e8c4','#f3e5c3','#c9b07a']},
-  {name:'Sinandomeng',  pricePerKg:52, price25:1250, price50:2450, stockKg:150, c:['#cfe3f0','#fffaf0','#cdbf9d']},
-  {name:'Jasmine',      pricePerKg:58, price25:1400, price50:2750, stockKg:80,  c:['#f2dcc4','#ffffff','#c9c9b5']},
-  {name:'Malagkit',     pricePerKg:70, price25:1700, price50:3350, stockKg:40,  c:['#e3d4ee','#f1ecf7','#9c88b8']}
+  {name:'Dinorado',     costPerKg:50, pricePerKg:60, price25:1450, price50:2850, stockKg:100, c:['#d9e8c4','#f3e5c3','#c9b07a']},
+  {name:'Sinandomeng',  costPerKg:43, pricePerKg:52, price25:1250, price50:2450, stockKg:150, c:['#cfe3f0','#fffaf0','#cdbf9d']},
+  {name:'Jasmine',      costPerKg:48, pricePerKg:58, price25:1400, price50:2750, stockKg:80,  c:['#f2dcc4','#ffffff','#c9c9b5']},
+  {name:'Malagkit',     costPerKg:58, pricePerKg:70, price25:1700, price50:3350, stockKg:40,  c:['#e3d4ee','#f1ecf7','#9c88b8']}
 ];
 
 /* ========== IndexedDB ========== */
@@ -248,7 +255,7 @@ async function seedIfEmpty() {
   let seeded = false; try { seeded = !!localStorage.getItem('bigasan_seeded'); } catch (e) {}
   if (n === 0 && !seeded) {
     for (const s of SEED) {
-      await dbPut('products', {id:uid(), name:s.name, pricePerKg:s.pricePerKg, price25:s.price25, price50:s.price50,
+      await dbPut('products', {id:uid(), name:s.name, pricePerKg:s.pricePerKg, costPerKg:s.costPerKg, price25:s.price25, price50:s.price50,
         stockKg:s.stockKg, photo:riceSvg(s.name, s.c[0], s.c[1], s.c[2])});
     }
   }
@@ -275,7 +282,7 @@ function render() {
   else if (tab === 'reports') m.innerHTML = viewReports();
   else m.innerHTML = viewBackup();
   const tk = todayKey();
-  $('#hrev').textContent = peso(sales.filter(s => s.date === tk).reduce((a, s) => a + s.total, 0));
+  $('#hrev').textContent = peso(live().filter(s => s.date === tk).reduce((a, s) => a + s.total, 0));
   const cb = $('#cartbar');
   if (cart.length && tab === 'sell') {
     cb.classList.remove('hidden');
@@ -322,7 +329,7 @@ function renderPick() {
   let body;
   if (mode === 'kilo') {
     body = `<div class="chips">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button class="chip kg ${qty === v ? 'on' : ''}" onclick="setQty(${v})">${v} kg</button>`).join('')}</div>
-      <label>Custom kilos (decimals OK)</label><input type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 2.5" oninput="setCustom(this.value)">`;
+      <label>Custom kilos</label><input type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 2.5" oninput="setCustom(this.value)">`;
   } else {
     body = `<div class="chips">${[25, 50].map(v => `<button class="chip ${size === v ? 'on' : ''}" onclick="setSize(${v})">${v} kg sack · ${peso(sackPrice(p, v))}</button>`).join('')}</div>
       <label>Number of sacks</label>
@@ -399,20 +406,86 @@ async function completeSale() {
   const total = cartTotal(), now = new Date();
   if (cash < total) return;
   const sale = {id:uid(), ts:now.getTime(), date:dkey(now), time:pad(now.getHours()) + ':' + pad(now.getMinutes()),
-    items:cart.map(c => ({pid:c.pid, name:c.name, mode:c.mode, kg:c.kg, size:c.size, n:c.n, label:c.label, price:c.price})),
+    items:cart.map(c => ({pid:c.pid, name:c.name, mode:c.mode, kg:c.kg, size:c.size, n:c.n, label:c.label, price:c.price,
+      cost:r2(c.kg * ((products.find(p => p.id === c.pid) || {}).costPerKg || 0))})),
     total, cash:r2(cash), change:r2(cash - total)};
   try { await commitSale(sale); } catch (e) { toast(e.message); await load(); render(); return; }
   cart = []; await load(); render(); showReceipt(sale);
 }
+function openSale(id) { const s = sales.find(x => x.id === id); if (s) showReceipt(s); }
 function showReceipt(s) {
+  const cost = saleCost(s);
   $('#sheet').innerHTML = `<div class="rcpt"><div class="tile sm"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#bigasan-mark"/></svg></div><h3>Bigasan — Receipt</h3>
-    <div class="muted">${esc(s.date)} ${esc(s.time)}</div></div>` +
+    <div class="muted">${esc(s.date)} ${esc(s.time)}${s.voided ? ' <span class="badge" style="background:#fde2e2;color:#a12626">VOIDED</span>' : ''}</div></div>` +
     s.items.map(i => `<div class="line"><div>${esc(i.name)}<div class="muted">${esc(i.label)}</div></div><b>${peso(i.price)}</b></div>`).join('') + `
     <div class="line"><span>Total</span><b>${peso(s.total)}</b></div>
     <div class="line"><span>Cash</span><b>${peso(s.cash)}</b></div>
     <div class="line"><span>Change</span><b class="chg">${peso(s.change)}</b></div>
-    <button class="btn block" onclick="closeModal()">Done</button>`;
+    ${cost > 0 ? `<div class="line"><span class="muted">Profit</span><b>${peso(saleProfit(s))}</b></div>` : ''}
+    <button class="btn block" onclick="shareReceipt('${s.id}')">🖼️ Share receipt image</button>
+    ${s.voided ? '' : `<button class="btn red block" onclick="voidSale('${s.id}')">Void sale</button>`}
+    <button class="btn sec block" onclick="closeModal()">Done</button>`;
   $('#modal').classList.remove('hidden');
+}
+async function voidSale(id) {
+  const s = sales.find(x => x.id === id); if (!s || s.voided) return;
+  if (!confirm('Void this sale of ' + peso(s.total) + ' and put the stock back?')) return;
+  try {
+    await new Promise((res, rej) => {
+      const t = db.transaction(['products', 'sales'], 'readwrite'), ps = t.objectStore('products'), ss = t.objectStore('sales');
+      const g = ss.get(id);
+      g.onsuccess = () => {
+        const cur = g.result; if (!cur || cur.voided) return;
+        const need = {}; cur.items.forEach(i => need[i.pid] = (need[i.pid] || 0) + i.kg);
+        Object.keys(need).forEach(pid => {
+          const r = ps.get(pid);
+          r.onsuccess = () => { const p = r.result; if (p) { p.stockKg = r3(p.stockKg + need[pid]); ps.put(p); } };
+        });
+        cur.voided = true; cur.voidedAt = Date.now(); ss.put(cur);
+      };
+      t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+    closeModal(); await load(); render(); toast('Sale voided, stock restored');
+  } catch (e) { toast('Could not void: ' + (e && e.message || e)); }
+}
+
+/* ---- Receipt as image ---- */
+function markSvg(x, y, size, c) {
+  return `<g transform="translate(${x} ${y}) scale(${size / 100})"><path d="M24 78H76Q74 94 50 94Q26 94 24 78Z" fill="${c}"/><path d="M50 78V28" stroke="${c}" stroke-width="4" stroke-linecap="round" fill="none"/><ellipse cx="50" cy="19" rx="6" ry="11" fill="#f4b400"/>` +
+    [[38.5, 36, -35, 5.5, 11], [61.5, 36, 35, 5.5, 11], [38.5, 52, -35, 5.5, 11], [61.5, 52, 35, 5.5, 11], [39, 67, -35, 5, 9], [61, 67, 35, 5, 9]]
+      .map(e => `<ellipse cx="${e[0]}" cy="${e[1]}" rx="${e[3]}" ry="${e[4]}" fill="${c}" transform="rotate(${e[2]} ${e[0]} ${e[1]})"/>`).join('') + '</g>';
+}
+function receiptSvg(s) {
+  const W = 480; let y = 152, b = '';
+  const T = (x, yy, txt, o = {}) => `<text x="${x}" y="${yy}" font-size="${o.size || 20}" font-weight="${o.w || 400}" fill="${o.fill || '#17251d'}" text-anchor="${o.a || 'start'}">${esc(txt)}</text>`;
+  const dash = yy => `<line x1="28" x2="${W - 28}" y1="${yy}" y2="${yy}" stroke="#c9d6cd" stroke-width="2" stroke-dasharray="6 6"/>`;
+  b += T(28, y, s.date + '  ' + s.time, {size:17, fill:'#6b7a71'}) + T(W - 28, y, '#' + String(s.id).slice(-6).toUpperCase(), {size:17, fill:'#6b7a71', a:'end'});
+  y += 18; b += dash(y); y += 38;
+  s.items.forEach(i => {
+    const nm = i.name.length > 20 ? i.name.slice(0, 19) + '…' : i.name;
+    b += T(28, y, nm, {size:21, w:700}) + T(W - 28, y, peso(i.price), {size:21, w:700, a:'end'});
+    b += T(28, y + 24, (i.mode === 'kilo' ? i.label : i.label + ' · ' + r3(i.kg) + ' kg'), {size:16, fill:'#6b7a71'});
+    y += 58;
+  });
+  b += dash(y - 20); y += 14;
+  b += T(28, y, 'Total', {size:26, w:800}) + T(W - 28, y, peso(s.total), {size:26, w:800, a:'end'}); y += 38;
+  b += T(28, y, 'Cash', {size:21}) + T(W - 28, y, peso(s.cash), {size:21, a:'end'}); y += 38;
+  b += T(28, y, 'Change', {size:21, w:700, fill:'#14532d'}) + T(W - 28, y, peso(s.change), {size:25, w:800, fill:'#14532d', a:'end'}); y += 58;
+  b += T(W / 2, y, 'Salamat po! Balik kayo.', {size:20, w:700, fill:'#2f9e57', a:'middle'}); y += 38;
+  const H = y;
+  if (s.voided) b += `<text x="${W / 2}" y="${H / 2}" font-size="96" font-weight="800" fill="#d64545" fill-opacity=".35" text-anchor="middle" transform="rotate(-20 ${W / 2} ${H / 2})">VOIDED</text>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38b05f"/><stop offset="1" stop-color="#14532d"/></linearGradient></defs><rect width="${W}" height="${H}" fill="#fff"/><rect width="${W}" height="112" fill="url(#g)"/><rect x="24" y="24" width="64" height="64" rx="18" fill="#fff"/>${markSvg(30, 30, 52, '#2f9e57')}<text x="106" y="62" font-size="34" font-weight="800" fill="#fff">Bigasan</text><text x="106" y="88" font-size="16" fill="#d6f0de">Rice Store POS · Receipt</text>${b}</svg>`;
+  return {svg, W, H};
+}
+async function shareReceipt(id) {
+  const s = sales.find(x => x.id === id); if (!s) return;
+  try {
+    const {svg, W, H} = receiptSvg(s), img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Could not draw the receipt')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const sc = 2, c = document.createElement('canvas'); c.width = W * sc; c.height = H * sc;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+    await saveFile('bigasan-receipt-' + String(s.id).slice(-6) + '.png', c.toDataURL('image/png').split(',')[1], 'image/png');
+  } catch (e) { toast((e && e.message) || 'Could not create the image'); }
 }
 function closeModal() { $('#modal').classList.add('hidden'); pick = null; edit = null; }
 
@@ -422,7 +495,8 @@ function viewProducts() {
     (products.length ? products.map(p => `
     <div class="card"><div class="row"><img src="${esc(imgOf(p))}" alt="">
       <div class="grow"><b>${esc(p.name)}</b><div class="muted">${peso(p.pricePerKg)}/kg · 25kg ${peso(sackPrice(p, 25))} · 50kg ${peso(sackPrice(p, 50))}</div>
-      <div class="st ${stockCls(p)}">Stock: ${kgf(p.stockKg)} (${r3(p.stockKg / 25)} × 25kg sacks)${p.stockKg < LOW_KG ? '<span class="badge">Low</span>' : ''}</div></div></div>
+      ${p.costPerKg > 0 ? `<div class="muted">Cost ${peso(p.costPerKg)}/kg · Profit ${peso(p.pricePerKg - p.costPerKg)}/kg</div>` : ''}
+      <div class="st ${stockCls(p)}">Stock: ${kgf(p.stockKg)}${p.stockKg < LOW_KG ? '<span class="badge">Low</span>' : ''}</div></div></div>
       <div class="btns"><button class="btn sec sm" onclick="openRestock('${p.id}')">＋ Restock</button><button class="btn sec sm" onclick="openEdit('${p.id}')">✎ Edit</button></div>
     </div>`).join('') : '<div class="empty">No products yet.</div>');
 }
@@ -435,7 +509,8 @@ function openEdit(id) {
       <input type="file" accept="image/*" style="display:none" onchange="onPhoto(this)"></label>
       <button class="btn sec sm" onclick="resetPhoto()">Use sample image</button></div>
     <label>Name</label><input type="text" id="f_name" value="${esc(p ? p.name : '')}" placeholder="e.g. Dinorado">
-    <label>Price per kilo (₱)</label><input type="number" inputmode="decimal" step="0.01" id="f_price" value="${p ? p.pricePerKg : ''}">
+    <label>Selling price per kilo (₱)</label><input type="number" inputmode="decimal" step="0.01" id="f_price" value="${p ? p.pricePerKg : ''}">
+    <label>Your cost per kilo (₱) — used for profit</label><input type="number" inputmode="decimal" step="0.01" min="0" id="f_cost" value="${p && p.costPerKg ? p.costPerKg : ''}">
     <label>25 kg sack price (₱) — blank = price/kg × 25</label><input type="number" inputmode="decimal" step="0.01" id="f_p25" value="${p && p.price25 ? p.price25 : ''}">
     <label>50 kg sack price (₱) — blank = price/kg × 50</label><input type="number" inputmode="decimal" step="0.01" id="f_p50" value="${p && p.price50 ? p.price50 : ''}">
     <label>Stock on hand (kg)</label><input type="number" inputmode="decimal" step="0.01" id="f_stock" value="${p ? p.stockKg : 0}">
@@ -473,7 +548,7 @@ async function saveProduct() {
   if (!(price > 0)) return toast('Enter a valid price per kilo');
   if (!(stock >= 0)) return toast('Enter a valid stock amount');
   const old = edit.id ? products.find(x => x.id === edit.id) : null;
-  const p = {id:edit.id || uid(), name, pricePerKg:r2(price), price25:parseFloat($('#f_p25').value) || 0,
+  const p = {id:edit.id || uid(), name, pricePerKg:r2(price), costPerKg:r2(parseFloat($('#f_cost').value) || 0), price25:parseFloat($('#f_p25').value) || 0,
     price50:parseFloat($('#f_p50').value) || 0, stockKg:r3(stock), photo:edit.photo || null};
   await dbPut('products', p); closeModal(); await load(); render(); toast(old ? 'Product updated' : 'Product added');
 }
@@ -500,33 +575,94 @@ async function doRestock() {
 }
 
 /* ========== REPORTS ========== */
-function filteredSales() {
-  return sales.filter(s => (!rep.from || s.date >= rep.from) && (!rep.to || s.date <= rep.to));
-}
+const live = () => sales.filter(s => !s.voided);
+const inRange = s => (!rep.from || s.date >= rep.from) && (!rep.to || s.date <= rep.to);
+function filteredSales() { return live().filter(inRange); }
 const saleKg = s => r3(s.items.reduce((a, i) => a + i.kg, 0));
+const saleCost = s => r2(s.items.reduce((a, i) => a + (i.cost || 0), 0));
+const saleProfit = s => r2(s.total - saleCost(s));
 function dailyMap(list) {
   const m = {};
-  list.forEach(s => { const d = m[s.date] || (m[s.date] = {date:s.date, tx:0, kg:0, rev:0}); d.tx++; d.kg = r3(d.kg + saleKg(s)); d.rev = r2(d.rev + s.total); });
+  list.forEach(s => { const d = m[s.date] || (m[s.date] = {date:s.date, tx:0, kg:0, rev:0, pr:0}); d.tx++; d.kg = r3(d.kg + saleKg(s)); d.rev = r2(d.rev + s.total); d.pr = r2(d.pr + saleProfit(s)); });
   return Object.values(m).sort((a, b) => a.date.localeCompare(b.date));
 }
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let chartMode = 'month', chartMetric = 'rev';
+const monthLabel = k => MON[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4);
+function monthlyMap(list) {
+  const m = {};
+  list.forEach(s => { const k = s.date.slice(0, 7); const d = m[k] || (m[k] = {key:k, tx:0, kg:0, rev:0, pr:0}); d.tx++; d.kg = r3(d.kg + saleKg(s)); d.rev = r2(d.rev + s.total); d.pr = r2(d.pr + saleProfit(s)); });
+  return Object.values(m).sort((a, b) => a.key.localeCompare(b.key));
+}
+const shortK = v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(v));
+function chartData() {
+  const now = new Date(), out = [];
+  if (chartMode === 'month') {
+    const mp = {}; monthlyMap(live()).forEach(x => mp[x.key] = x);
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1), k = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+      out.push({l:MON[d.getMonth()], l2:(d.getMonth() === 0 || i === 11) ? String(d.getFullYear()) : '', v:mp[k] ? Math.max(0, mp[k][chartMetric]) : 0});
+    }
+  } else {
+    const dm = {}; dailyMap(live()).forEach(x => dm[x.date] = x);
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i), k = dkey(d);
+      out.push({l:String(d.getDate()), l2:(i === 13 || d.getDate() === 1) ? MON[d.getMonth()] : '', v:dm[k] ? Math.max(0, dm[k][chartMetric]) : 0});
+    }
+  }
+  return out;
+}
+function barChart(data) {
+  const W = 340, H = 210, pl = 6, pr = 6, top = 24, bot = 36, n = data.length;
+  const max = Math.max(1, ...data.map(d => d.v)), bw = (W - pl - pr) / n, bar = bw * 0.62, ch = H - top - bot;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Income bar chart"><defs>
+    <linearGradient id="barg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cc275"/><stop offset="1" stop-color="#2f9e57"/></linearGradient>
+    <linearGradient id="barg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f7a41"/><stop offset="1" stop-color="#14532d"/></linearGradient></defs>
+    <line x1="${pl}" x2="${W - pr}" y1="${H - bot}" y2="${H - bot}" stroke="#d5e2d9"/>`;
+  data.forEach((d, i) => {
+    const hgt = d.v > 0 ? Math.max(3, d.v / max * ch) : 2, x = pl + i * bw + (bw - bar) / 2, y = H - bot - hgt, cx = pl + i * bw + bw / 2;
+    s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bar.toFixed(1)}" height="${hgt.toFixed(1)}" rx="4" fill="${d.v <= 0 ? '#dfe9e2' : i === n - 1 ? 'url(#barg2)' : 'url(#barg)'}"/>`;
+    if (d.v > 0) s += `<text x="${cx.toFixed(1)}" y="${(y - 5).toFixed(1)}" font-size="${n > 12 ? 8 : 9}" font-weight="700" fill="#14532d" text-anchor="middle">${shortK(d.v)}</text>`;
+    s += `<text x="${cx.toFixed(1)}" y="${H - bot + 14}" font-size="10" fill="#6b7a71" text-anchor="middle">${esc(d.l)}</text>`;
+    if (d.l2) s += `<text x="${cx.toFixed(1)}" y="${H - bot + 26}" font-size="8.5" fill="#9aa9a0" text-anchor="middle">${esc(d.l2)}</text>`;
+  });
+  return s + '</svg>';
+}
+function monthCards() {
+  const now = new Date(), mk = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+  const mm = monthlyMap(live()), cur = mm.find(x => x.key === mk) || {tx:0, kg:0, rev:0, pr:0};
+  const data = chartData(), tot = data.reduce((a, d) => a + d.v, 0);
+  return `<div class="mstat"><div><span>${MON[now.getMonth()]} ${now.getFullYear()} income</span><b>${peso(cur.rev)}</b></div>
+      <div style="text-align:right"><span>Profit</span><b>${peso(cur.pr)}</b></div>
+      <div style="width:100%;font-size:12px;opacity:.85;margin-top:6px">${cur.tx} sales · ${r3(cur.kg)} kg sold</div></div>
+    ${products.some(p => !(p.costPerKg > 0)) ? '<div class="muted" style="margin:-4px 6px 12px">Tip: add a cost per kilo in Products so profit is accurate.</div>' : ''}
+    <div class="card"><b>${chartMetric === 'pr' ? 'Profit' : 'Income'} chart</b>
+      <div class="seg"><button class="${chartMode === 'month' ? 'on' : ''}" onclick="chartMode='month';render()">Monthly</button><button class="${chartMode === 'day' ? 'on' : ''}" onclick="chartMode='day';render()">Daily</button></div>
+      <div class="seg" style="margin-top:0"><button class="${chartMetric === 'rev' ? 'on' : ''}" onclick="chartMetric='rev';render()">Income</button><button class="${chartMetric === 'pr' ? 'on' : ''}" onclick="chartMetric='pr';render()">Profit</button></div>
+      ${barChart(data)}
+      <div class="muted" style="text-align:center">${chartMode === 'month' ? 'Last 12 months' : 'Last 14 days'} · ${peso(tot)}</div></div>
+    <div class="card"><b>Monthly income</b>${mm.length ? `<table><tr><th>Month</th><th class="r">Sales</th><th class="r">Kg</th><th class="r">Income</th><th class="r">Profit</th></tr>` +
+      mm.slice().reverse().map(d => `<tr><td>${monthLabel(d.key)}</td><td class="r">${d.tx}</td><td class="r">${d.kg}</td><td class="r">${peso(d.rev)}</td><td class="r">${peso(d.pr)}</td></tr>`).join('') + '</table>' : '<div class="empty">No sales yet.</div>'}</div>`;
+}
 function viewReports() {
-  const tk = todayKey(), td = sales.filter(s => s.date === tk), fl = filteredSales();
+  const tk = todayKey(), td = sales.filter(s => s.date === tk), fl = filteredSales(), lst = sales.filter(inRange);
   const daily = dailyMap(fl).reverse();
   return `<div class="stats">
       <div class="stat"><b>${peso(td.reduce((a, s) => a + s.total, 0))}</b><span>Today's cash</span></div>
       <div class="stat"><b>${td.length}</b><span>Sales today</span></div>
       <div class="stat"><b>${r3(td.reduce((a, s) => a + saleKg(s), 0))}</b><span>kg sold today</span></div></div>
+    ${monthCards()}
     <div class="card"><b>Filter / Export</b>
       <div class="row"><div class="grow"><label>From</label><input type="date" value="${rep.from}" onchange="rep.from=this.value;render()"></div>
       <div class="grow"><label>To</label><input type="date" value="${rep.to}" onchange="rep.to=this.value;render()"></div></div>
       <div class="muted" style="margin-top:6px">${fl.length} sale(s) · ${peso(fl.reduce((a, s) => a + s.total, 0))} · ${r3(fl.reduce((a, s) => a + saleKg(s), 0))} kg</div>
       <button class="btn block" onclick="exportXlsx()">📥 Export to Excel (.xlsx)</button>
       ${(rep.from || rep.to) ? '<button class="btn sec block" onclick="rep={from:\'\',to:\'\'};render()">Clear filter</button>' : ''}</div>
-    <div class="card"><b>Daily cash revenue</b>${daily.length ? `<table><tr><th>Date</th><th class="r">Sales</th><th class="r">Kg</th><th class="r">Revenue</th></tr>` +
-      daily.slice(0, 31).map(d => `<tr><td>${d.date}</td><td class="r">${d.tx}</td><td class="r">${d.kg}</td><td class="r">${peso(d.rev)}</td></tr>`).join('') + '</table>' : '<div class="empty">No sales yet.</div>'}</div>
-    <div class="card"><b>Sales</b>${fl.length ? fl.slice(0, 100).map(s => `
-      <div class="line"><div class="grow"><div class="muted">${s.date} ${esc(s.time)}</div>${s.items.map(i => esc(i.name) + ' (' + esc(i.label) + ')').join(', ')}</div><b>${peso(s.total)}</b></div>`).join('') : '<div class="empty">No sales in range.</div>'}
-      ${fl.length > 100 ? '<div class="muted">Showing latest 100. Export to see all.</div>' : ''}</div>`;
+    <div class="card"><b>Daily cash revenue</b>${daily.length ? `<table><tr><th>Date</th><th class="r">Sales</th><th class="r">Kg</th><th class="r">Income</th><th class="r">Profit</th></tr>` +
+      daily.slice(0, 31).map(d => `<tr><td>${d.date}</td><td class="r">${d.tx}</td><td class="r">${d.kg}</td><td class="r">${peso(d.rev)}</td><td class="r">${peso(d.pr)}</td></tr>`).join('') + '</table>' : '<div class="empty">No sales yet.</div>'}</div>
+    <div class="card"><b>Sales</b>${lst.length ? lst.slice(0, 100).map(s => `
+      <div class="line ${s.voided ? 'voided' : ''}" onclick="openSale('${s.id}')"><div class="grow"><div class="muted">${s.date} ${esc(s.time)}${s.voided ? ' <span class="badge" style="background:#fde2e2;color:#a12626">VOID</span>' : ''}</div>${s.items.map(i => esc(i.name) + ' (' + esc(i.label) + ')').join(', ')}</div><b>${peso(s.total)}</b></div>`).join('') : '<div class="empty">No sales in range.</div>'}
+      ${lst.length > 100 ? '<div class="muted">Showing latest 100. Export to see all.</div>' : ''}</div>`;
 }
 
 /* ========== File saving (native share sheet / browser download) ========== */
@@ -563,19 +699,21 @@ async function exportXlsx() {
   const rows = [];
   list.forEach(s => s.items.forEach((i, idx) => rows.push({
     'Sale ID':s.id, 'Date':s.date, 'Time':s.time, 'Product':i.name, 'Type':i.mode === 'kilo' ? 'Per kilo' : 'Per sack',
-    'Details':i.label, 'Qty (kg)':i.kg, 'Line Total (PHP)':i.price,
+    'Details':i.label, 'Qty (kg)':i.kg, 'Line Total (PHP)':i.price, 'Cost (PHP)':i.cost || 0, 'Profit (PHP)':r2(i.price - (i.cost || 0)),
     'Sale Total (PHP)':idx === 0 ? s.total : '', 'Cash Tendered (PHP)':idx === 0 ? s.cash : '', 'Change (PHP)':idx === 0 ? s.change : ''
   })));
   const d = dailyMap(list);
-  const sum = d.map(x => ({'Date':x.date, 'Transactions':x.tx, 'Kg Sold':x.kg, 'Cash Revenue (PHP)':x.rev}));
-  sum.push({'Date':'TOTAL', 'Transactions':d.reduce((a, x) => a + x.tx, 0), 'Kg Sold':r3(d.reduce((a, x) => a + x.kg, 0)), 'Cash Revenue (PHP)':r2(d.reduce((a, x) => a + x.rev, 0))});
-  const inv = products.map(p => ({'Product':p.name, 'Price per kg (PHP)':p.pricePerKg, '25kg Sack (PHP)':sackPrice(p, 25), '50kg Sack (PHP)':sackPrice(p, 50), 'Stock (kg)':p.stockKg}));
+  const sum = d.map(x => ({'Date':x.date, 'Transactions':x.tx, 'Kg Sold':x.kg, 'Cash Revenue (PHP)':x.rev, 'Profit (PHP)':x.pr}));
+  sum.push({'Date':'TOTAL', 'Transactions':d.reduce((a, x) => a + x.tx, 0), 'Kg Sold':r3(d.reduce((a, x) => a + x.kg, 0)), 'Cash Revenue (PHP)':r2(d.reduce((a, x) => a + x.rev, 0)), 'Profit (PHP)':r2(d.reduce((a, x) => a + x.pr, 0))});
+  const inv = products.map(p => ({'Product':p.name, 'Price per kg (PHP)':p.pricePerKg, '25kg Sack (PHP)':sackPrice(p, 25), '50kg Sack (PHP)':sackPrice(p, 50), 'Cost per kg (PHP)':p.costPerKg || 0, 'Stock (kg)':p.stockKg}));
   const wb = XLSX.utils.book_new();
-  const w1 = XLSX.utils.json_to_sheet(rows); w1['!cols'] = [{wch:12},{wch:11},{wch:7},{wch:14},{wch:9},{wch:18},{wch:9},{wch:15},{wch:15},{wch:18},{wch:12}];
-  const w2 = XLSX.utils.json_to_sheet(sum); w2['!cols'] = [{wch:12},{wch:13},{wch:10},{wch:18}];
+  const w1 = XLSX.utils.json_to_sheet(rows); w1['!cols'] = [{wch:12},{wch:11},{wch:7},{wch:14},{wch:9},{wch:18},{wch:9},{wch:15},{wch:11},{wch:12},{wch:15},{wch:18},{wch:12}];
+  const w2 = XLSX.utils.json_to_sheet(sum); w2['!cols'] = [{wch:12},{wch:13},{wch:10},{wch:18},{wch:14}];
   const w3 = XLSX.utils.json_to_sheet(inv); w3['!cols'] = [{wch:16},{wch:17},{wch:15},{wch:15},{wch:11}];
   XLSX.utils.book_append_sheet(wb, w1, 'Sales');
   XLSX.utils.book_append_sheet(wb, w2, 'Daily Summary');
+  const w4 = XLSX.utils.json_to_sheet(monthlyMap(list).map(x => ({'Month':monthLabel(x.key), 'Transactions':x.tx, 'Kg Sold':x.kg, 'Cash Revenue (PHP)':x.rev, 'Profit (PHP)':x.pr}))); w4['!cols'] = [{wch:14},{wch:13},{wch:10},{wch:18},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, w4, 'Monthly Summary');
   XLSX.utils.book_append_sheet(wb, w3, 'Inventory');
   const b64 = XLSX.write(wb, {bookType:'xlsx', type:'base64'});
   await saveFile('bigasan-sales-' + todayKey() + '.xlsx', b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -590,7 +728,7 @@ function viewBackup() {
       <button class="btn sec block" onclick="rep={from:'',to:''};exportXlsx()">📊 Export all sales (.xlsx)</button></div>
     <div class="card"><b>Danger zone</b><div class="muted">Deletes every product and sale on this device.</div>
       <button class="btn red block" onclick="wipeAll()">Erase all data</button></div>
-    <div class="muted" style="text-align:center">Bigasan POS · works fully offline · ${products.length} products · ${sales.length} sales</div>`;
+    <div class="muted" style="text-align:center">Bigasan POS · ${products.length} products · ${sales.length} sales</div>`;
 }
 async function backupJson() {
   const data = {app:'bigasan-pos', version:1, exportedAt:new Date().toISOString(), products, sales};
