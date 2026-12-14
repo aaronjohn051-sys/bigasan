@@ -909,7 +909,7 @@ function viewYou() {
           <div class="minibtns"><button class="btn sec sm" onclick="openRenameAdmin('${id}')">Rename</button><button class="btn sec sm" onclick="resetAdminPin('${id}')">Reset PIN</button><button class="btn red sm" onclick="removeAdmin('${id}')">Remove</button></div></div>`
         : `<div class="line"><div class="grow"><b>Admin ${n}</b><div class="muted">Not created</div></div><button class="btn sec sm" onclick="openAddAdmin('${id}')">＋ Create</button></div>`;
     }
-    html += `<div class="card"><b>Admins</b><div class="muted">Admin 1 to 3 start with PIN 1234. Only the owner can rename, reset, remove or re-create admins. Admins can do everything else the owner can.</div>${rows}</div>`;
+    html += `<div class="card"><b>Admins</b>${rows}</div>`;
   }
   return html + `<div class="muted" style="text-align:center">Keep your PIN private. The app locks when it is closed or left idle for a minute.</div>`;
 }
